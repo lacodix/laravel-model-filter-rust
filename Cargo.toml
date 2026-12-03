@@ -20,7 +20,7 @@ database-postgres = ["laravel/database-postgres"]
 database-mysql = ["laravel/database-mysql"]
 
 [package.metadata.docs.rs]
-features = ["scaffold", "views"]
+all-features = true
 
 [dependencies]
 laravel = { package = "laravel-rust", version = "=0.1.5", default-features = false, features = ["database"] }

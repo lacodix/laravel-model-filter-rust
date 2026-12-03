@@ -9,8 +9,10 @@ cargo check --locked --all-targets --all-features
 cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked --all-features
 cargo audit
-cargo package --locked --allow-dirty
+cargo package --locked --all-features --allow-dirty
 ```
+
+Keep `--all-features` for package verification: the archive build does not use the test-only SQLite dependency, and Laravel for Rust 0.1.5 needs at least one database driver enabled. Applications still choose their own driver.
 
 SQLite runs in memory. Server driver cases are opt-in and create/drop dedicated fixture tables; only supply **disposable empty databases**, never development or production connections:
 
