@@ -1,0 +1,21 @@
+{
+  "posts": [
+    {"id": 1, "title": "Bird song", "content": "Morning", "type": "post", "counter": 10, "published": true},
+    {"id": 2, "title": "Bird house", "content": "Morning", "type": "page", "counter": 20, "published": false},
+    {"id": 3, "title": "Hedge", "content": "Bird song", "type": "page", "counter": 30, "published": true},
+    {"id": 4, "title": "River", "content": "Evening", "type": null, "counter": 40, "published": false},
+    {"id": 5, "title": "Bird feeder", "content": "Trail", "type": "post", "counter": 50, "published": true}
+  ],
+  "cases": [
+    {"query": "starts_with=Bird", "ids": [1, 2, 5]},
+    {"query": "counter_lower_filter=30&boolfilter[published]=1", "ids": [1, 3]},
+    {"query": "type_nullable_multi[]=page&type_nullable_multi[]=__null__&sort[counter]=desc", "ids": [4, 3, 2]},
+    {"query": "search=Bird&search_for[content]=starts_with&sort[counter]=desc", "ids": [3]},
+    {"query": "search=Bird&search_for[]=title&sort[counter]=desc", "ids": [5, 2, 1]},
+    {"query": "search=Bird&sort[counter]=desc", "ids": [5, 3, 2, 1]},
+    {"query": "type_multi=unknown&sort[title]=asc", "ids": [5, 2, 1, 3, 4]},
+    {"query": "boolfilter[published]=0&unexpected=1", "ids": [2, 4]},
+    {"query": "boolfilter[published]=", "ids": [2, 4]},
+    {"query": "equals=Bird+song&sort[counter]=desc", "ids": [1]}
+  ]
+}

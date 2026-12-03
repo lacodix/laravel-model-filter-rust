@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    network_mode: bridge
+    environment:
+      POSTGRES_DB: lmf_test
+      POSTGRES_USER: lmf
+      POSTGRES_PASSWORD: local_fixture
+    ports: ['127.0.0.1::5432']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U lmf -d lmf_test']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  mysql:
+    image: mysql:8.4
+    network_mode: bridge
+    environment:
+      MYSQL_DATABASE: lmf_test
+      MYSQL_USER: lmf
+      MYSQL_PASSWORD: local_fixture
+      MYSQL_ROOT_PASSWORD: local_fixture_root
+    ports: ['127.0.0.1::3306']
+    healthcheck:
+      test: ['CMD-SHELL', 'mysql --protocol=TCP -h 127.0.0.1 -ulmf -p"$$MYSQL_PASSWORD" lmf_test -e "SELECT 1"']
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  mariadb:
+    image: mariadb:11.4
+    network_mode: bridge
+    environment:
+      MARIADB_DATABASE: lmf_test
+      MARIADB_USER: lmf
+      MARIADB_PASSWORD: local_fixture
+      MARIADB_ROOT_PASSWORD: local_fixture_root
+    ports: ['127.0.0.1::3306']
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 3s
+      timeout: 3s
+      retries: 30

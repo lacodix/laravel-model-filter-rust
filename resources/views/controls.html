@@ -1,0 +1,49 @@
+{% macro attach(form) %}{% if form is not none %} form="{{ form }}"{% endif %}{% endmacro %}
+{% macro choose(name, options, current, multiple, form, omit_blank=false) %}
+<select name="{{ name }}{% if multiple %}[]{% endif %}"{{ attach(form) }}{% if multiple %} multiple{% endif %}>
+  {% if not multiple %}<option value=""{% if omit_blank %} disabled{% if current is not string or current == '' %} selected{% endif %}{% endif %}></option>{% endif %}
+  {% for option in options %}
+    <option value="{{ option.value }}"{% if (current is string and option.value == current) or (current is sequence and current is not string and option.value in current) %} selected{% endif %}>{{ option.label }}</option>
+  {% endfor %}
+</select>
+{% endmacro %}
+{% for filter in filters %}
+{% set m = filter.meta %}
+{% set value = filter.value %}
+{% if m.component == 'option' %}
+<fieldset><legend>{{ m.label }}</legend>
+  {% for option in m.options %}
+  <label>{{ option.label }}<select name="{{ m.name }}[{{ option.value }}]"{{ attach(form) }}>
+    {% set current = value[option.value] if value is mapping else none %}
+    <option value="" disabled{% if current not in ['0', '1'] %} selected{% endif %}></option><option value="1"{% if current == '1' %} selected{% endif %}>Yes</option><option value="0"{% if current == '0' %} selected{% endif %}>No</option>
+  </select></label>
+  {% endfor %}
+</fieldset>
+{% elif m.component in ['timeframe-day', 'timeframe-month', 'timeframe-year'] %}
+<fieldset><legend>{{ m.label }}</legend>
+  <label>Mode <select name="{{ m.name }}[mode]"{{ attach(form) }}>
+    <option value=""></option>
+    {% for mode, label in [('ever', 'Ever'), ('current', 'Current period'), ('timeframe', 'In period'), ('start_in_timeframe', 'Starts in period'), ('end_in_timeframe', 'Ends in period'), ('never', 'Never'), ('not_current', 'Not current')] %}
+    <option value="{{ mode }}"{% if value is mapping and value.mode == mode %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select></label>
+  <label>Values {{ choose(m.name ~ '[values]', m.options, (value['values'] if value is mapping else none), m.multiple, form, true) }}</label>
+  {% set kind = 'date' if m.component == 'timeframe-day' else 'month' if m.component == 'timeframe-month' else 'number' %}
+  <label>From <input type="{{ kind }}" name="{{ m.name }}[from]" value="{{ value.from|default('', true) if value is mapping else '' }}"{{ attach(form) }}></label>
+  <label>To <input type="{{ kind }}" name="{{ m.name }}[to]" value="{{ value.to|default('', true) if value is mapping else '' }}"{{ attach(form) }}></label>
+</fieldset>
+{% elif m.component == 'select' %}
+<label>{{ m.label }} {{ choose(m.name, m.options, value, m.multiple, form) }}</label>
+{% elif m.component == 'boolean' %}
+<label>{{ m.label }} <select name="{{ m.name }}"{{ attach(form) }}><option value=""></option><option value="1"{% if value == '1' %} selected{% endif %}>Yes</option><option value="0"{% if value == '0' %} selected{% endif %}>No</option></select></label>
+{% else %}
+{% set kind = 'date' if m.component == 'date' else 'number' if m.component == 'numeric' else 'text' %}
+{% if m.multiple %}
+<fieldset><legend>{{ m.label }}</legend>
+  {% for index, label in [(0, 'From'), (1, 'To')] %}<label>{{ label }} <input type="{{ kind }}"{% if kind == 'number' %} step="any"{% endif %} name="{{ m.name }}[]" value="{{ value[index]|default('', true) if value is sequence and value is not string else '' }}"{{ attach(form) }}></label>{% endfor %}
+</fieldset>
+{% else %}
+<label>{{ m.label }} <input type="{{ kind }}"{% if kind == 'number' %} step="any"{% endif %} name="{{ m.name }}" value="{{ value if value is string else '' }}"{{ attach(form) }}></label>
+{% endif %}
+{% endif %}
+{% endfor %}

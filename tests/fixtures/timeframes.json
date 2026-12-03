@@ -1,0 +1,30 @@
+{
+  "now": "2022-07-10T12:34:56Z",
+  "ranges": [
+    [null, null], ["2021-07-10", null], ["2021-12-10", null], ["2022-04-10", null],
+    ["2022-07-05", null], ["2022-07-10", null], ["2022-07-15", null], ["2022-11-10", null], ["2023-07-10", null],
+    [null, "2021-07-10"], [null, "2022-04-05"], [null, "2022-04-10"], [null, "2022-07-05"], [null, "2022-07-10"],
+    [null, "2022-07-15"], [null, "2022-11-10"], [null, "2023-07-10"],
+    ["2021-07-10", "2023-07-10"], ["2021-07-10", "2022-07-05"], ["2021-07-10", "2022-07-10"],
+    ["2022-07-10", "2024-07-10"], ["2022-07-15", "2024-07-10"], ["2021-07-10", "2022-04-10"], ["2022-11-10", "2023-04-10"]
+  ],
+  "cases": [
+    ["month[values]=1", 24],
+    ["month[mode]=current&month[values]=1", 17],
+    ["day[mode]=current&day[values]=1", 13],
+    ["year[mode]=current&year[values]=1", 22],
+    ["month[mode]=timeframe&month[from]=2021-08&month[to]=2022-04&month[values]=1", 15],
+    ["day[mode]=timeframe&day[from]=2021-08-01&day[to]=2022-04-05&day[values]=1", 14],
+    ["year[mode]=timeframe&year[from]=2021&year[to]=2022&year[values]=1", 23],
+    ["month[mode]=start_in_timeframe&month[from]=2021-08&month[to]=2022-04&month[values]=1", 2],
+    ["day[mode]=start_in_timeframe&day[from]=2021-08-01&day[to]=2022-04-05&day[values]=1", 1],
+    ["year[mode]=start_in_timeframe&year[from]=2021&year[to]=2022&year[values]=1", 14],
+    ["month[mode]=end_in_timeframe&month[from]=2021-08&month[to]=2022-04&month[values]=1", 3],
+    ["day[mode]=end_in_timeframe&day[from]=2021-08-01&day[to]=2022-04-06&day[values]=1", 1],
+    ["year[mode]=end_in_timeframe&year[from]=2021&year[to]=2022&year[values]=1", 10],
+    ["month[mode]=never&month[values]=1", 2],
+    ["month[mode]=never", 1],
+    ["month[mode]=not_current&month[values]=1", 15],
+    ["month[mode]=not_current", 14]
+  ]
+}

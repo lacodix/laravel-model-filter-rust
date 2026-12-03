@@ -1,0 +1,42 @@
+[package]
+name = "lacodix-laravel-model-filter"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Allowlisted filtering, search and sorting for Laravel for Rust model queries"
+authors = ["Lacodix", "Dominik Müller <dominik@lacodix.de>"]
+repository = "https://github.com/lacodix/laravel-model-filter-rust"
+readme = "README.md"
+license = "MIT"
+keywords = ["laravel", "filter", "search", "orm", "database"]
+categories = ["database", "web-programming"]
+exclude = ["/.agents", "/.github"]
+
+[features]
+default = []
+views = ["laravel/minijinja"]
+scaffold = []
+database-postgres = ["laravel/database-postgres"]
+database-mysql = ["laravel/database-mysql"]
+
+[package.metadata.docs.rs]
+features = ["scaffold", "views"]
+
+[dependencies]
+laravel = { package = "laravel-rust", version = "=0.1.5", default-features = false, features = ["database"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+
+[dev-dependencies]
+laravel = { package = "laravel-rust", version = "=0.1.5", default-features = false, features = ["database-sqlite"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.dev]
+debug = 0
+
+[profile.test]
+debug = 0
