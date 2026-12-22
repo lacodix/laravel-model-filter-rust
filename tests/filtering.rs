@@ -1,7 +1,7 @@
 use lacodix_laravel_model_filter::{
     DEFAULT_GROUP, Error, Filter, FilterSet, Input, NumericMode, TextMode, Validation,
 };
-use laravel::{Application, db, db::col, model::model};
+use laravel::{Application, db, db::col, model::model, numeric::Decimal};
 
 #[model]
 struct Item {
@@ -34,8 +34,13 @@ async fn applies_typed_filters_without_replacing_the_callers_scope() -> laravel:
         let sql = query.to_sql()?;
         assert!(!sql.text().contains("bird's"));
         assert_eq!(sql.bindings(), &[
-            db::Value::from(7_i64), db::Value::from("%bird's%"), db::Value::from(6_i64),
-            db::Value::from(12_i64), db::Value::from(true), db::Value::from(1_i64), db::Value::from(3_i64),
+            db::Value::BigInteger(Some(7)),
+            db::Value::Text(Some("%bird's%".into())),
+            db::Value::BigInteger(Some(6)),
+            db::Value::BigInteger(Some(12)),
+            db::Value::Boolean(Some(true)),
+            db::Value::BigInteger(Some(1)),
+            db::Value::BigInteger(Some(3)),
         ]);
         let ids = query.pluck(Item::id).await?;
         assert_eq!(ids, [1]);
@@ -44,6 +49,37 @@ async fn applies_typed_filters_without_replacing_the_callers_scope() -> laravel:
         let _native = col("items.score").ge(0);
         Ok(())
     }).await
+}
+
+#[tokio::test]
+async fn sqlite_decimal_text_comparison_preserves_zero_scale() -> laravel::Result<()> {
+    let app = Application::configure()
+        .for_testing("./")
+        .with_env("DB_CONNECTION", "sqlite")
+        .with_env("DATABASE_URL", "sqlite::memory:")
+        .create();
+    app.scope(async || {
+        db::query!("create table items (id integer primary key, amount text not null)")
+            .statement()
+            .await?;
+        db::query!("insert into items values (1, '0'), (2, '0.00')")
+            .statement()
+            .await?;
+        let filters = FilterSet::<Item>::new().filter(Filter::numeric_expr::<Decimal>(
+            "amount",
+            col("amount"),
+            NumericMode::Equal,
+            None,
+            None,
+        ));
+        for (wire, expected) in [("amount=0", [1]), ("amount=0.00", [2])] {
+            let input = Input::from_query(wire).unwrap();
+            let query = filters.apply(Item::query(), &input, DEFAULT_GROUP).unwrap();
+            assert_eq!(query.pluck(Item::id).await?, expected, "{wire}");
+        }
+        Ok(())
+    })
+    .await
 }
 
 #[test]

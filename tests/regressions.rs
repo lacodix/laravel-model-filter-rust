@@ -2,11 +2,43 @@ use lacodix_laravel_model_filter::{
     Config, DEFAULT_GROUP, Error, Filter, FilterSet, Input, NumericMode, SearchField,
     SearchLimitBehavior, SearchMode, SelectMode, Sort, Validation,
 };
-use laravel::{db::col, numeric::Decimal};
+use laravel::{db::col, numeric::Decimal, str::Ulid};
 use serde_json::{Value, json};
 
 fn map(value: Value) -> Input {
     Input::new(value.as_object().unwrap().clone())
+}
+
+#[test]
+fn ulid_catalog_wire_keys_can_keep_legacy_case() {
+    let wire = "01ARZ3NDEKTSV4RRFFQ69G5FAV";
+    let id: Ulid = wire.parse().unwrap();
+    let current = id.to_string();
+    assert_eq!(current, wire.to_ascii_lowercase());
+
+    let set = |key| {
+        FilterSet::<()>::new().filter(
+            Filter::select_expr(
+                "id",
+                col("id"),
+                SelectMode::Equal,
+                [(key, "Item".into(), id)],
+                None,
+            )
+            .validation(Validation::Reject),
+        )
+    };
+    let saved = map(json!({"id": wire}));
+    assert!(matches!(
+        set(current).prepare(&saved, DEFAULT_GROUP),
+        Err(Error::InvalidFilter { .. })
+    ));
+    assert!(
+        !set(wire.into())
+            .prepare(&saved, DEFAULT_GROUP)
+            .unwrap()
+            .is_empty()
+    );
 }
 
 #[test]

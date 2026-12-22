@@ -1,6 +1,6 @@
 use lacodix_laravel_model_filter::{
     Config, DEFAULT_GROUP, Filter, FilterSet, Input, Logic, NumericMode, SearchField, SearchMode,
-    Sort,
+    Sort, TextMode,
 };
 use laravel::{
     Application, db,
@@ -134,5 +134,36 @@ async fn run_cases() -> laravel::Result<()> {
         set.prepare(&Input::from_query("search[]=Robin").unwrap(), DEFAULT_GROUP),
         Err(lacodix_laravel_model_filter::Error::InvalidQueryOption)
     ));
+    check_json_null_filter().await?;
+    Ok(())
+}
+
+async fn check_json_null_filter() -> laravel::Result<()> {
+    db::query!("alter table driver_items add column payload json")
+        .statement()
+        .await?;
+    db::query!(r#"update driver_items set payload = '{{"status":null}}' where id = 1"#)
+        .statement()
+        .await?;
+    db::query!(r#"update driver_items set payload = '{{"status":"null"}}' where id = 2"#)
+        .statement()
+        .await?;
+    db::query!("update driver_items set payload = '{{}}' where id = 4")
+        .statement()
+        .await?;
+
+    let filters = FilterSet::<DriverItem>::new().filter(Filter::text_expr(
+        "status",
+        db::col("payload->status"),
+        TextMode::Equal,
+    ));
+    let query = filters
+        .apply(
+            DriverItem::query().filter(DriverItem::tenant_id.eq(7)),
+            &Input::from_query("status=null").unwrap(),
+            DEFAULT_GROUP,
+        )
+        .unwrap();
+    assert_eq!(query.pluck(DriverItem::id).await?, [2]);
     Ok(())
 }

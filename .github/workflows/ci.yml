@@ -13,7 +13,8 @@ jobs:
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - run: cargo test --locked
       - run: cargo test --locked --all-features
-      - run: cargo package --locked
+      # Archive verification builds the library without the dev-only SQLite driver.
+      - run: cargo package --locked --all-features
   advisory:
     runs-on: ubuntu-latest
     steps:

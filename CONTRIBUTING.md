@@ -3,14 +3,16 @@
 Use the isolated Rust repository, never a modified PHP checkout. The PHP compatibility baseline and exact framework/skill references are in [architecture](docs/architecture.md). Use the pinned Laravel for Rust APIs rather than inferring them from Eloquent. Before changing behavior, record the PHP reference and add a result-oriented regression test.
 
 ```sh
-rustup toolchain install nightly-2026-12-03 --profile minimal --component rustfmt --component clippy
+rustup toolchain install 1.99.0 --profile minimal --component rustfmt --component clippy
 cargo fmt --all -- --check
 cargo check --locked --all-targets --all-features
 cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked --all-features
 cargo audit
-cargo package --locked --allow-dirty
+cargo package --locked --all-features --allow-dirty
 ```
+
+Keep `--all-features` for package verification so the standalone archive exercises the optional integrations and server drivers. Laravel for Rust still needs at least one enabled database driver; the test-only SQLite dependency does not cover standalone library builds. Applications choose their own driver.
 
 SQLite runs in memory. Server driver cases are opt-in and create/drop dedicated fixture tables; only supply **disposable empty databases**, never development or production connections:
 
