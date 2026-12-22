@@ -2,7 +2,7 @@
 
 Allowlisted filtering, search, and sorting on existing [Laravel for Rust](https://laravel.com/rust/docs) model queries. This is an independent Rust port of [lacodix/laravel-model-filter](https://github.com/lacodix/laravel-model-filter), not an Eloquent compatibility layer.
 
-**Experimental 0.1.0, not published yet.** The library pins Laravel for Rust `0.1.5`. Use the Rust nightly toolchain required by the framework. Both the framework and this API can change before 1.0.
+This checkout targets Laravel for Rust `0.4.0` and stable Rust `1.99` or later. The published filter crate [`0.1.0`](https://crates.io/crates/lacodix-laravel-model-filter/0.1.0) targets Laravel for Rust `0.1.5` instead. Both the framework and this API can change before 1.0.
 
 ## Install
 
@@ -11,10 +11,10 @@ For an adjacent local checkout:
 ```toml
 [dependencies]
 lacodix-laravel-model-filter = { path = "../laravel-model-filter-rust" }
-laravel = { package = "laravel-rust", version = "=0.1.5", default-features = false, features = ["database-sqlite"] }
+laravel = { package = "laravel-rust", version = "=0.4.0", default-features = false, features = ["database-sqlite"] }
 ```
 
-Replace `database-sqlite` with `database-postgres` or `database-mysql` for your application. For an existing Laravel application, keep its existing features. The core library needs no service provider. Once published, replace the path with version `0.1.0`.
+Replace `database-sqlite` with `database-postgres` or `database-mysql` for your application. When upgrading an existing application, keep its existing features and update both dependencies together so the app and filter use the same Laravel model and query types. See the [Laravel for Rust upgrade guide](https://github.com/laravel/rust-framework/blob/v0.4.0/docs/upgrade.md) for application changes. The core library needs no service provider.
 
 ## Quickstart
 

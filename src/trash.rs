@@ -6,7 +6,7 @@ use laravel::{
 use crate::{Error, Input};
 
 /// Archive visibility chosen before applying the ordinary filter plan.
-/// Laravel for Rust 0.1.5 has no automatic Eloquent-style soft-delete scope.
+/// Apply it explicitly to an authorized base query; it does not remove existing scopes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum TrashMode {
     /// Only records with a NULL deletion marker.

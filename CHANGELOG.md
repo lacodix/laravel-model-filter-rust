@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.1.0 — unpublished, experimental
+## 0.2.0 — unreleased
+
+- Upgrade to Laravel for Rust 0.4.0 and verify on stable Rust 1.99.0. Applications must update their `laravel-rust` dependency at the same time because the filter API uses Laravel's native query and model types. See the [framework upgrade guide](https://github.com/laravel/rust-framework/blob/v0.4.0/docs/upgrade.md) for changes to application code, including migration declarations and database types.
+- Require `serde_json` 1.0.157 or later to exclude versions affected by RUSTSEC-2026-0649, RUSTSEC-2026-0650, and RUSTSEC-2026-0659.
+- See the [0.1 → 0.2 migration notes](docs/migration.md#upgrading-the-rust-package-from-01-to-02) for native ULID, SQLite decimal and JSON-path compatibility changes.
+
+## 0.1.0 — experimental
 
 - Typed filter definitions and request-local preparation on the Laravel for Rust 0.1.5 query builder.
 - PHP-style URL parameter shapes for scalar, multi-value, range, named options, search, sorting and pivot timeframes.

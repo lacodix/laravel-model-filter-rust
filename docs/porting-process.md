@@ -2,7 +2,7 @@
 
 ## Evidence and division of work
 
-- Lead / integration: `gpt-6.2-sol`. The independently maintained PHP repository was not updated or edited. The source/doc/test baseline came from a separate clone at `2332a8a` (v4.11.0); Pest there reported 541 passing tests and 1,326 assertions. Rust runs against the actual published Laravel for Rust 0.1.5 crate and the corresponding framework tag.
+- Lead / integration: `gpt-6.2-sol`. The independently maintained PHP repository was not updated or edited. The source/doc/test baseline came from a separate clone at `2332a8a` (v4.11.0); Pest there reported 541 passing tests and 1,326 assertions. The initial Rust port used the published Laravel for Rust 0.1.5 crate and the corresponding framework tag.
 - PHP surface analysis and independent test contribution: `gpt-5.6-sol` (a supported substitute for the unavailable 5.2 model). The writer derived six integration tests from PHP source and oracle cases, using an isolated Rust checkout to compile and run them.
 - PHP test inventory and Spatie research: `gpt-6.2-sol` in isolated read-only contexts. We used the inventory to map all 45 baseline suite files. This is not a claim that the 541 expanded tests have equivalent Rust tests.
 - Independent API design: `gpt-6.2-astra`. It independently recommended the same core split: trusted immutable declarations, prepare from request, append native conditions/orders to an authorized builder. We retained typed relation lifting and explicit archive policy. We chose request-local programmatic catalogs over a context-generic DSL, and inspectable names/metadata instead of preserving mutable populated filters.
@@ -35,8 +35,16 @@ Future ports can automate source-test inventory, bracket-input generation, JSON 
 
 ## Release gates
 
-Local verification: the default and all-feature Rust suites passed, including the README doctest. The all-feature run reported 28 integration tests; its three ignored server-driver tests ran separately and passed on PostgreSQL, MySQL and MariaDB. Both shared PHP/Rust fixtures passed against the pinned PHP baseline. Formatting, Clippy, rustdoc with warnings denied, and the locked dependency audit passed. Cargo packaging verifies the extracted crate; the views, scaffold, relation and shared listing targets have also been run from the archive. This is local evidence, not a hosted CI run.
+Initial 0.1.0 verification: the default and all-feature Rust suites passed, including the README doctest. The all-feature run reported 28 integration tests; its three ignored server-driver tests ran separately and passed on PostgreSQL, MySQL and MariaDB. Both shared PHP/Rust fixtures passed against the pinned PHP baseline. Formatting, Clippy, rustdoc with warnings denied, and the locked dependency audit passed. Cargo packaging verifies the extracted crate; the views, scaffold, relation and shared listing targets have also been run from the archive. This is historical local evidence, not a hosted CI run or verification of a later release.
 
 - Check remaining deviations and cases in the [parity matrix](feature-parity.md) and [test mapping](test-mapping.md). Remaining full PHP regression parity is not asserted.
 - Final Claude Opus 5.5 review is pending per maintainer direction and provider rate limit. Do not mark the gate as passed based on other models.
 - Publication of the repository, tags and crate requires explicit maintainer approval. There is no workflow that automatically publishes.
+
+## Laravel for Rust 0.4.0 upgrade
+
+The 0.2.0 candidate uses the published framework crate (tag `v0.4.0`, commit `4271251a0a4839c8698088f9e2f2137289a86450`) and stable Rust 1.99.0. The filter implementation is unchanged. The binding test asserts concrete `db::Value` variants to avoid trait-inference overflow on stable while preserving its type, value and order checks. A build with no database driver still fails in the upstream database crate; CI and docs.rs retain all-feature builds.
+
+Local verification: 26 default and 30 all-feature integration tests, the README doctest, and separate PostgreSQL, MySQL and MariaDB tests passed. The Rust suite reran the shared listing and timeframe fixture checks. Formatting, Clippy, rustdoc, archive verification and a refreshed RustSec audit passed. An isolated copy of the demo used a path dependency on the candidate and the new migration APIs, and passed all four HTTP smoke tests with SQLite. The registry-backed demo was not switched to this unpublished version.
+
+A read-only `gpt-6.3-astra` compatibility review flagged changed native behavior for ULID choice keys, zero scale in SQLite decimal text, and JSON-path nulls. The [migration notes](migration.md#upgrading-the-rust-package-from-01-to-02) and regression cases cover these differences without overriding framework behavior. The final Opus release gate remains open.
