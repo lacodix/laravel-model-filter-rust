@@ -1,0 +1,63 @@
+name: Release to crates.io
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact crate version from Cargo.toml (for example 0.2.0)
+        required: true
+        type: string
+      publish:
+        description: Publish to crates.io after checks pass (unchecked runs checks only)
+        default: false
+        type: boolean
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require this repository and main
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REPOSITORY" != lacodix/laravel-model-filter-rust || "$GITHUB_REF" != refs/heads/main ]]; then
+            echo 'This workflow may run only from lacodix/laravel-model-filter-rust on main.' >&2
+            exit 1
+          fi
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify the requested crate version
+        shell: bash
+        env:
+          EXPECTED_VERSION: ${{ inputs.version }}
+        run: |
+          actual=$(cargo metadata --locked --format-version 1 --no-deps | jq -er '.packages[] | select(.name == "lacodix-laravel-model-filter") | .version')
+          if [[ "$actual" != "$EXPECTED_VERSION" ]]; then
+            echo 'Cargo.toml does not match the requested version.' >&2
+            exit 1
+          fi
+          printf 'Verified lacodix-laravel-model-filter %s\n' "$actual"
+
+  checks:
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    if: inputs.publish
+    needs: checks
+    runs-on: ubuntu-latest
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+        id: auth
+      - run: cargo publish --locked --all-features
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
