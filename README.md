@@ -2,7 +2,7 @@
 
 Allowlisted filtering, search, and sorting on existing [Laravel for Rust](https://laravel.com/rust/docs) model queries. This is an independent Rust port of [lacodix/laravel-model-filter](https://github.com/lacodix/laravel-model-filter), not an Eloquent compatibility layer.
 
-This checkout targets Laravel for Rust `0.4.0` and stable Rust `1.99` or later. The published filter crate [`0.1.0`](https://crates.io/crates/lacodix-laravel-model-filter/0.1.0) targets Laravel for Rust `0.1.5` instead. Both the framework and this API can change before 1.0.
+This checkout targets Laravel for Rust `0.5.0` and stable Rust `1.99` or later. Filter crate [`0.2.0`](https://crates.io/crates/lacodix-laravel-model-filter/0.2.0) targets Laravel for Rust `0.4.0`; [`0.1.0`](https://crates.io/crates/lacodix-laravel-model-filter/0.1.0) targets `0.1.5`.
 
 ## Install
 
@@ -11,10 +11,10 @@ For an adjacent local checkout:
 ```toml
 [dependencies]
 lacodix-laravel-model-filter = { path = "../laravel-model-filter-rust" }
-laravel = { package = "laravel-rust", version = "=0.4.0", default-features = false, features = ["database-sqlite"] }
+laravel = { package = "laravel-rust", version = "=0.5.0", default-features = false, features = ["database-sqlite"] }
 ```
 
-Replace `database-sqlite` with `database-postgres` or `database-mysql` for your application. When upgrading an existing application, keep its existing features and update both dependencies together so the app and filter use the same Laravel model and query types. See the [Laravel for Rust upgrade guide](https://github.com/laravel/rust-framework/blob/v0.4.0/docs/upgrade.md) for application changes. The core library needs no service provider.
+Replace `database-sqlite` with `database-postgres` or `database-mysql` for your application. When upgrading an existing application, keep its existing features and update both dependencies together so the app and filter use the same Laravel model and query types. See the [migration notes](docs/migration.md#upgrading-to-laravel-for-rust-050). The core library needs no service provider.
 
 ## Quickstart
 

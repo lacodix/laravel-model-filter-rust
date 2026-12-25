@@ -1,5 +1,10 @@
 name: Release to crates.io
 on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       version:
@@ -10,52 +15,92 @@ on:
         description: Publish to crates.io after checks pass (unchecked runs checks only)
         default: false
         type: boolean
-permissions:
-  contents: read
+permissions: {}
 jobs:
   validate:
+    if: >-
+      github.repository == 'lacodix/laravel-model-filter-rust' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      sha: ${{ steps.validate.outputs.sha }}
+      version: ${{ steps.validate.outputs.version }}
+      label: ${{ steps.validate.outputs.label }}
     steps:
-      - name: Require this repository and main
+      - &require-main
+        name: Require exact repository and main ref
         shell: bash
         run: |
-          if [[ "$GITHUB_REPOSITORY" != lacodix/laravel-model-filter-rust || "$GITHUB_REF" != refs/heads/main ]]; then
-            echo 'This workflow may run only from lacodix/laravel-model-filter-rust on main.' >&2
-            exit 1
-          fi
+          [[ "$GITHUB_REPOSITORY" == lacodix/laravel-model-filter-rust && "$GITHUB_REF" == refs/heads/main ]]
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Verify the requested crate version
-        shell: bash
+      - id: validate
+        run: python3 -I .github/release.py validate
         env:
-          EXPECTED_VERSION: ${{ inputs.version }}
-        run: |
-          actual=$(cargo metadata --locked --format-version 1 --no-deps | jq -er '.packages[] | select(.name == "lacodix-laravel-model-filter") | .version')
-          if [[ "$actual" != "$EXPECTED_VERSION" ]]; then
-            echo 'Cargo.toml does not match the requested version.' >&2
-            exit 1
-          fi
-          printf 'Verified lacodix-laravel-model-filter %s\n' "$actual"
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+
+  prepare:
+    if: >-
+      github.event_name == 'pull_request_target' &&
+      github.repository == 'lacodix/laravel-model-filter-rust' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - *require-main
+      # pull_request_target uses the trusted base commit for github.sha.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: python3 -I .github/release.py prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   checks:
     needs: validate
+    if: needs.validate.outputs.sha != ''
+    permissions:
+      contents: read
     uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.validate.outputs.sha }}
 
   publish:
-    if: inputs.publish
-    needs: checks
+    needs: [validate, checks]
+    if: >-
+      github.repository == 'lacodix/laravel-model-filter-rust' &&
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
+       (github.event_name == 'push' && needs.validate.outputs.label != ''))
     runs-on: ubuntu-latest
     environment: crates-io
+    concurrency:
+      group: crates-io-publish
+      cancel-in-progress: false
     permissions:
       contents: read
       id-token: write
     steps:
+      - *require-main
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ needs.validate.outputs.sha }}
           persist-credentials: false
+      - run: python3 -I .github/release.py guard
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+          BUMP: ${{ needs.validate.outputs.label }}
       - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
         id: auth
       - run: cargo publish --locked --all-features

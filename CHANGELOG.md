@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.2.0 — unreleased
+## 0.2.1
+
+- Automate crates.io releases for labeled pull requests merged into `main`.
+- Pin Laravel for Rust to `0.5.0`. Filter definitions are unchanged, but applications must upgrade their Laravel dependency alongside this crate: Laravel `0.4.0` and `0.5.0` model and query types are not interchangeable. See the [migration notes](docs/migration.md#upgrading-to-laravel-for-rust-050).
+
+## 0.2.0
 
 - Upgrade to Laravel for Rust 0.4.0 and verify on stable Rust 1.99.0. Applications must update their `laravel-rust` dependency at the same time because the filter API uses Laravel's native query and model types. See the [framework upgrade guide](https://github.com/laravel/rust-framework/blob/v0.4.0/docs/upgrade.md) for changes to application code, including migration declarations and database types.
 - Require `serde_json` 1.0.157 or later to exclude versions affected by RUSTSEC-2026-0649, RUSTSEC-2026-0650, and RUSTSEC-2026-0659.
