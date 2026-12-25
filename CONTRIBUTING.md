@@ -34,23 +34,25 @@ Before enabling releases, protect `main` with required pull requests and CI chec
 
 ### First automatic release
 
-The introductory PR must set the package version in both Cargo files because preparation starts once the workflow is on `main`. Review the version before applying a release label: the `0.2.1` candidate also upgrades Laravel from `0.4.0` to `0.5.0`, which breaks compatibility with existing consumers of the native model and query types. The recommended release is `0.3.0` with `release:minor`; only retain `0.2.1` with `release:patch` if the maintainer explicitly accepts that breaking patch. Update the changelog to match the chosen version.
+The correction PR sets both Cargo files and the changelog to `0.3.0` before the updated preparation logic reaches `main`. The latest published version is `0.2.0` and `0.2.1` exists only on `main`. The upgrade from Laravel `0.4.0` to `0.5.0` breaks compatibility with existing consumers of the native model and query types.
 
-After review and required checks, an authorized maintainer can merge this same-repository PR with the matching label. The push runs the incoming workflow. The labeled merge approves publication without a second confirmation.
+Merging this same-repository PR into `main` without a label triggers the incoming workflow to release `0.3.0`. Only merge it unlabeled after review, required checks and explicit release approval from an authorized maintainer. Merge with `norelease` to intentionally skip publication.
 
 ### Subsequent releases
 
-Use a separate PR for each release. Update the changelog and choose exactly one label. Starting from `0.2.0`, `release:patch` gives `0.2.1`, `release:minor` gives `0.3.0`, and `release:major` gives `1.0.0`. The workflow reads the crates.io sparse index, requires the published `0.2.0` baseline and uses the highest stable version in numeric order, including yanked versions. Multiple release labels fail the run. With no release label there is no release.
+Update the changelog for each release. The `norelease` label overrides every bump and skips publication. Otherwise the workflow uses the first label present in this order, `release:major`, `release:minor`, `release:patch`. An unlabeled PR or one with only unrelated labels defaults to a minor bump. Starting from `0.2.0`, `release:patch` gives `0.2.1`, `release:minor` gives `0.3.0`, and `release:major` gives `1.0.0`.
 
 Preparation runs on the trusted base and reads only the two Cargo files from the PR as data. It commits both version changes together to the PR branch when needed. Use a branch in this repository. For an outside contribution, a maintainer can prepare a release on a maintainer branch. Changing labels or updating the head triggers preparation again. Check both versions before merging. If the branch changes during preparation, wait for the new run or reapply the label.
 
 Keep the standard PR checks. After a bot commit, GitHub may require someone with write access to select **Approve workflows to run** in the PR before CI starts. See [GitHub's workflow trigger rules](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-a-workflow).
 
-If you remove all release labels after preparation, undo the planned version changes in both Cargo files before merging. If the bump already reached `main` without a release, restore both files to the published version or explicitly recover the approved release through manual dispatch.
+Removing the last bump label restores the minor default. Adding `norelease` normally restores the base version in both Cargo files without querying crates.io.
 
-Wait for the previous release to appear in the index before preparing the next one. If two PRs race, update the remaining branch from the published release and review the new version and checks before merging. The workflow never changes the version after merge.
+If an unpublished bump reached `main`, open a PR with `norelease` and set both Cargo files to the latest published stable version. For example, restore `0.2.0` if `main` is at `0.3.0` and `0.2.0` is still the latest stable release. Preparation checks the sparse index for this lower stable version and leaves both files untouched on an exact match. Other downgrades revert to the base version. You can also recover an approved release through manual dispatch.
 
-The main push must match exactly one merged PR by merge SHA. Exactly one release label must be present at merge. The workflow replays label changes before the matching merge event in the PR timeline. Later edits cannot grant or revoke approval, even on a rerun. Direct pushes without that match, tags, forks and unmerged PRs cannot publish. The release runs the full reusable CI on that exact commit alongside normal push CI. Automatic and manual uploads share one publish job at a time. Immediately before requesting a registry token the job checks the index again and refuses stale or already published versions.
+The workflow reads the crates.io sparse index, requires the published `0.2.0` baseline and uses the highest stable version in numeric order, including yanked versions. Preparation requires `main` to match that version or the exact next version planned for the PR. A different pending version blocks preparation. If two PRs race, update the remaining branch from the published release and review the new version and checks before merging. The workflow never changes the version after merge.
+
+The main push must match exactly one merged PR by merge SHA. The workflow replays changes to all four labels before the matching merge event in the PR timeline. Later edits cannot change the release decision, even on a rerun. Direct pushes without that match, tags, forks and unmerged PRs cannot publish. The release runs the full reusable CI on that exact commit alongside normal push CI. Automatic and manual uploads share one publish job at a time. Immediately before requesting a registry token the job checks the index again and refuses stale or already published versions.
 
 ### Manual checks and recovery
 

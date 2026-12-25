@@ -15,7 +15,7 @@ NAME = "lacodix-laravel-model-filter"
 API = f"https://api.github.com/repos/{REPO}"
 INDEX = f"https://index.crates.io/la/co/{NAME}"
 FILES = ("Cargo.toml", "Cargo.lock")
-LABELS = {"release:patch", "release:minor", "release:major"}
+LABELS = {"release:patch", "release:minor", "release:major", "norelease"}
 RETRY_DELAYS = (1, 2, 4, 0)
 VERSION = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
 
@@ -58,18 +58,25 @@ def stable(versions):
     return {numeric(version) for version in versions if "-" not in version}
 
 
-def next_version(label, api, base=None):
+def latest_stable(api):
     versions = stable(published(api))
     require((0, 2, 0) in versions, "Missing published 0.2.0 baseline")
-    major, minor, patch = max(versions)
-    if base is not None:
-        require(numeric(base) == (major, minor, patch), "Main must match the latest stable release")
+    return max(versions)
+
+
+def next_version(label, api, base=None):
+    major, minor, patch = latest_stable(api)
     if label == "major":
-        return f"{major + 1}.0.0"
-    if label == "minor":
-        return f"{major}.{minor + 1}.0"
-    require(label == "patch", "Unknown release label")
-    return f"{major}.{minor}.{patch + 1}"
+        target = f"{major + 1}.0.0"
+    elif label == "minor":
+        target = f"{major}.{minor + 1}.0"
+    else:
+        require(label == "patch", "Unknown release label")
+        target = f"{major}.{minor}.{patch + 1}"
+    if base is not None:
+        require(numeric(base) == (major, minor, patch) or base == target,
+                f"Main must match the latest stable release or the planned version {target}")
+    return target
 
 
 def package_version(files):
@@ -141,8 +148,12 @@ def eligible(pr):
 
 
 def release_label(selected):
-    require(len(selected) <= 1, "Refusing multiple release labels")
-    return selected.pop().split(":")[1] if selected else ""
+    if "norelease" in selected:
+        return ""
+    for bump in ("major", "minor", "patch"):
+        if f"release:{bump}" in selected:
+            return bump
+    return "minor"
 
 
 def label(pr):
@@ -189,11 +200,15 @@ def prepare(event, api):
     head = pr["head"]
     require(head["sha"] == event["pull_request"]["head"]["sha"], "Stale PR event")
     bump = label(pr)
-    if not bump:
-        return
     base = package_version(read_files(api, pr["base"]["sha"]))
-    version = next_version(bump, api, base)
+    version = next_version(bump, api, base) if bump else base
     files = read_files(api, head["sha"])
+    if not bump:
+        # A recovery PR can restore the latest published version below a pending base.
+        candidate = package_version(files)
+        if (re.fullmatch(VERSION, candidate) and re.fullmatch(VERSION, base)
+                and numeric(candidate) < numeric(base) and numeric(candidate) == latest_stable(api)):
+            return
     changes = updated(files, version)
     if changes == files:
         return
@@ -233,14 +248,18 @@ def validate(event, commit, files, api, sleep):
         require(len(matches) <= 1, "Refusing ambiguous merged PRs")
         if matches:
             pr = matches[0]
-            bump = merge_label(pr["number"], commit, api, sleep) if eligible(pr) else ""
+            if not eligible(pr):
+                break
+            bump = merge_label(pr["number"], commit, api, sleep)
             if not bump:
+                print(f"Skipping publication because PR #{pr['number']} had norelease at merge")
                 return None
             version = next_version(bump, api)
             require(package_version(files) == version, f"Merged package must be {version}")
             return version, bump
         if delay:
             sleep(delay)
+    print("Skipping publication because no eligible merged PR matched the push SHA")
     return None
 
 
@@ -274,7 +293,6 @@ def main():
         require(os.environ["GITHUB_EVENT_NAME"] == "push", "Unexpected release event")
         release = validate(event, commit, files, request, time.sleep)
         if release is None:
-            print("No matching labeled release PR")
             return
         version, bump = release
     with open(os.environ["GITHUB_OUTPUT"], "a") as output:
