@@ -31,3 +31,9 @@ Upgrade the application to Laravel for Rust `0.4.0` alongside the filter crate. 
 - **ULID choices:** Laravel formats and binds ULIDs in lowercase. Filter choice keys are application-defined and matched exactly. If you derive them from `id.to_string()`, update saved URLs and presets or preserve the previous wire keys explicitly while binding values with the new ULID type. Consider `Validation::Reject` so stale choices return an error rather than silently dropping the filter.
 - **Decimals stored as SQLite text:** Laravel now preserves the scale of zero when binding `Decimal`. An equality filter for `0.00` no longer matches an existing TEXT value of `0`. If you want one spelling to match consistently, align stored values, writes and filter input to the same representation.
 - **JSON paths:** MySQL and MariaDB extraction and PostgreSQL JSONB comparisons now treat JSON `null` as SQL `NULL`. It is not the string `"null"`. Recheck JSON-path filters that relied on the old behavior, especially inequalities and exclusion filters. Add explicit NULL handling in the application's predicate if those rows should match.
+
+## Upgrading to Laravel for Rust 0.5.0
+
+Upgrade `laravel-rust` in the application to `=0.5.0` at the same time as the filter crate, keeping your existing database driver features. A model or query builder compiled against Laravel `0.4.0` cannot be passed to a filter compiled against `0.5.0`, even though the filter declarations haven't changed. If the application must stay on `0.4.0`, pin the filter to `=0.2.0`.
+
+Follow the [framework upgrade guide](https://github.com/laravel/rust-framework/blob/v0.5.0/docs/upgrade.md#v0-5-0) for application changes. Laravel now retries a query once after a lost connection, including writes, but does not retry cursors or queries inside transactions. This behavior belongs to the framework; the filter crate only composes the query. Review writes that must not run twice before upgrading.

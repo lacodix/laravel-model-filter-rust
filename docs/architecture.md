@@ -1,6 +1,6 @@
 # Architecture
 
-PHP behavior baseline: [`2332a8a`](https://github.com/lacodix/laravel-model-filter/tree/2332a8a114bf04dbcefb29b4ef7db65a349069c0). Laravel for Rust is pinned to the published `laravel-rust` 0.4.0 ([`rust-framework` tag `v0.4.0`](https://github.com/laravel/rust-framework/tree/v0.4.0)). Use the docs for the resolved framework version and the official skills from the [application skeleton](https://github.com/laravel/rust/tree/53c0ea15446e62fa719844c8b0a7426e72fc8baa/.agents/skills). Compare [Laravel's announcement](https://laravel.com/blog/introducing-laravel-for-rust), [Spatie's announcement](https://spatie.be/blog/weve-brought-our-packages-to-rust) and [Spatie's Query Builder](https://spatie.be/docs/laravel-query-builder-rust/v1/introduction).
+PHP behavior baseline: [`2332a8a`](https://github.com/lacodix/laravel-model-filter/tree/2332a8a114bf04dbcefb29b4ef7db65a349069c0). Laravel for Rust is pinned to the published `laravel-rust` 0.5.0 ([`rust-framework` tag `v0.5.0`](https://github.com/laravel/rust-framework/tree/v0.5.0)). Use the docs for the resolved framework version and the official skills from the [application skeleton](https://github.com/laravel/rust/tree/53c0ea15446e62fa719844c8b0a7426e72fc8baa/.agents/skills). Compare [Laravel's announcement](https://laravel.com/blog/introducing-laravel-for-rust), [Spatie's announcement](https://spatie.be/blog/weve-brought-our-packages-to-rust) and [Spatie's Query Builder](https://spatie.be/docs/laravel-query-builder-rust/v1/introduction).
 
 ## API contract
 
