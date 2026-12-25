@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.2.1
+## 0.3.0
 
-- Automate crates.io releases for labeled pull requests merged into `main`.
+- Default to a minor release on crates.io for approved same-repository PRs merged into `main`. Use `release:patch`, `release:minor` or `release:major` to select the bump. The `norelease` label skips publication even alongside these labels.
 - Pin Laravel for Rust to `0.5.0`. Filter definitions are unchanged, but applications must upgrade their Laravel dependency alongside this crate: Laravel `0.4.0` and `0.5.0` model and query types are not interchangeable. See the [migration notes](docs/migration.md#upgrading-to-laravel-for-rust-050).
 
 ## 0.2.0

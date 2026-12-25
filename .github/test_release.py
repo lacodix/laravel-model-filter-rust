@@ -20,6 +20,8 @@ TIMELINE = API + "/issues/7/timeline?per_page=100"
 MERGED = {"event": "merged", "commit_id": MERGE}
 PATCH = {"event": "labeled", "label": {"name": "release:patch"}}
 REMOVED = dict(PATCH, event="unlabeled")
+VETO = {"event": "labeled", "label": {"name": "norelease"}}
+UNVETO = dict(VETO, event="unlabeled")
 WORKFLOWS = Path(__file__).parent / "workflows"
 
 
@@ -147,20 +149,91 @@ class ReleaseTests(unittest.TestCase):
         self.prepare()
         self.assertEqual(len(self.commits), 1)
 
-    def test_no_label_or_conflict(self):
+    def test_default_minor_preparation_and_exact_merge(self):
+        self.event["action"] = "opened"
         for labels in [[], [{"name": "release:other"}]]:
-            self.pr.update(state="open", merged_at=None)
-            self.pr["labels"] = labels
+            with self.subTest(labels=labels):
+                self.pr.update(state="open", merged_at=None, labels=labels)
+                self.prepare()
+                changes = self.commits.pop()["fileChanges"]["additions"]
+                self.assertEqual({f["path"]: base64.b64decode(f["contents"]).decode() for f in changes},
+                                 files("0.3.0"))
+                self.sources[MERGE] = files("0.3.0")
+                self.merged()
+                self.assertEqual(self.validate(), ("0.3.0", "minor"))
+                self.sources[MERGE] = files("0.2.1")
+                self.merged()
+                with self.assertRaisesRegex(ValueError, "Merged package must be 0.3.0"):
+                    self.validate()
+
+    def test_prepare_bump_precedence(self):
+        for labels, version in [
+            (["minor", "patch"], "0.3.0"),
+            (["patch", "major"], "1.0.0"),
+            (["major", "patch", "minor"], "1.0.0"),
+        ]:
+            with self.subTest(labels=labels):
+                self.pr["labels"] = [{"name": "release:" + label} for label in labels]
+                self.prepare()
+                changes = self.commits.pop()["fileChanges"]["additions"]
+                self.assertEqual({f["path"]: base64.b64decode(f["contents"]).decode() for f in changes},
+                                 files(version))
+        self.assertFalse(self.commits)
+
+    def test_norelease_restores_base_and_vetoes_publication(self):
+        for overrides in [[], [PATCH["label"]], [PATCH["label"], {"name": "release:major"}]]:
+            with self.subTest(overrides=overrides):
+                self.pr.update(state="open", merged_at=None, labels=overrides + [VETO["label"]])
+                self.sources[BASE] = files("0.2.1")
+                self.sources[HEAD] = files("0.3.0")
+                self.prepare()
+                changes = self.commits.pop()["fileChanges"]["additions"]
+                self.assertEqual({f["path"]: base64.b64decode(f["contents"]).decode() for f in changes},
+                                 files("0.2.1"))
+                self.sources[HEAD] = files("0.2.1")
+                self.prepare()
+                self.assertFalse(self.commits)
+                self.merged()
+                self.assertIsNone(self.validate())
+                self.assertNotIn(INDEX, self.reads)
+
+    def test_norelease_keeps_recovery_to_latest_published_version(self):
+        self.pr["labels"] = [VETO["label"]]
+        self.sources[BASE] = files("0.3.0")
+        self.sources[HEAD] = files("0.2.0")
+        self.prepare()
+        self.assertFalse(self.commits)
+        self.assertEqual(self.reads.count(INDEX), 1)
+
+    def test_norelease_restores_base_for_other_lower_versions(self):
+        self.pr["labels"] = [VETO["label"]]
+        self.sources[BASE] = files("0.3.0")
+        for version in ["0.1.0", "0.2.1"]:
+            with self.subTest(version=version):
+                self.sources[HEAD] = files(version)
+                self.prepare()
+                changes = self.commits.pop()["fileChanges"]["additions"]
+                self.assertEqual({f["path"]: base64.b64decode(f["contents"]).decode() for f in changes},
+                                 files("0.3.0"))
+
+    def test_pending_base_only_allows_identical_target(self):
+        self.pr["labels"] = []
+        self.sources[BASE] = files("0.3.0")
+        self.sources[HEAD] = files("0.3.0")
+        self.prepare()
+        self.assertFalse(self.commits)
+        self.sources[HEAD] = files("0.2.0")
+        self.prepare()
+        self.assertEqual(self.commits.pop()["message"]["headline"], f"Prepare {NAME} 0.3.0")
+        self.sources[BASE] = files("0.2.1")
+        with self.assertRaises(ValueError):
             self.prepare()
-            self.merged()
-            self.assertIsNone(self.validate())
-        self.pr.update(state="open", merged_at=None)
-        self.pr["labels"] = [{"name": "release:minor"}, {"name": "release:patch"}]
-        with self.assertRaisesRegex(ValueError, "multiple"):
+        self.pr["labels"] = [PATCH["label"]]
+        self.prepare()
+        self.assertEqual(self.commits.pop()["message"]["headline"], f"Prepare {NAME} 0.2.1")
+        self.pr["labels"] = [{"name": "release:major"}]
+        with self.assertRaises(ValueError):
             self.prepare()
-        self.merged()
-        with self.assertRaisesRegex(ValueError, "multiple"):
-            self.validate()
         self.assertFalse(self.commits)
 
     def test_unsafe_preparation(self):
@@ -240,20 +313,38 @@ class ReleaseTests(unittest.TestCase):
                 self.validate()
 
     def test_merge_time_labels_ignore_later_changes(self):
-        self.merged([MERGED, {"event": "closed"}, PATCH])
+        self.merged([VETO, MERGED, UNVETO])
         self.assertIsNone(self.validate())
-        self.merged([PATCH, REMOVED, MERGED, PATCH])
+        self.merged([PATCH, VETO, MERGED, UNVETO])
         self.assertIsNone(self.validate())
         self.assertNotIn(INDEX, self.reads)
         del self.pr["labels"]
+        self.sources[MERGE] = files("0.3.0")
+        self.merged([MERGED, {"event": "closed"}, PATCH, VETO])
+        self.assertEqual(self.validate(), ("0.3.0", "minor"))
+        self.merged([PATCH, REMOVED, VETO, UNVETO, MERGED, PATCH])
+        self.assertEqual(self.validate(), ("0.3.0", "minor"))
+        self.sources[MERGE] = files("0.2.1")
         self.merged([PATCH, MERGED, REMOVED])
         self.assertEqual(self.validate(), ("0.2.1", "patch"))
 
-    def test_competing_labels_at_merge_and_resolution(self):
+    def test_explicit_minor_and_major_at_merge(self):
+        for bump, version in [("minor", "0.3.0"), ("major", "1.0.0")]:
+            self.pr["labels"] = [{"name": "release:" + bump}]
+            self.sources[MERGE] = files(version)
+            self.merged()
+            self.assertEqual(self.validate(), (version, bump))
+
+    def test_bump_precedence_at_merge(self):
         minor = {"event": "labeled", "label": {"name": "release:minor"}}
+        major = {"event": "labeled", "label": {"name": "release:major"}}
+        self.sources[MERGE] = files("1.0.0")
+        self.merged([major, PATCH, minor, MERGED, dict(major, event="unlabeled")])
+        self.assertEqual(self.validate(), ("1.0.0", "major"))
+        self.sources[MERGE] = files("0.3.0")
         self.merged([minor, PATCH, MERGED, dict(minor, event="unlabeled")])
-        with self.assertRaisesRegex(ValueError, "multiple"):
-            self.validate()
+        self.assertEqual(self.validate(), ("0.3.0", "minor"))
+        self.sources[MERGE] = files("0.2.1")
         self.merged([minor, PATCH, dict(minor, event="unlabeled"), MERGED])
         self.assertEqual(self.validate(), ("0.2.1", "patch"))
 
@@ -262,7 +353,9 @@ class ReleaseTests(unittest.TestCase):
         self.timelines.insert(0, [PATCH])
         self.assertEqual(self.validate(), ("0.2.1", "patch"))
         self.assertEqual(self.reads.count(TIMELINE), 2)
-        for events in ([PATCH, {"event": "closed"}], [PATCH, dict(MERGED, commit_id=HEAD)],
+        for events in ([], [{"event": "closed"}], [dict(MERGED, commit_id=HEAD)],
+                       [{"event": "labeled"}, MERGED], [PATCH, {"event": "closed"}],
+                       [PATCH, dict(MERGED, commit_id=HEAD)],
                        [PATCH, MERGED, MERGED], [PATCH, {"event": "unlabeled"}, MERGED]):
             self.merged(events)
             self.timelines *= 4
@@ -340,10 +433,19 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 release.main()
             env["GITHUB_EVENT_NAME"] = "push"
+            self.pr["labels"] = [VETO["label"]]
+            self.merged()
+            with patch("sys.stdout", new_callable=StringIO) as log:
+                release.main()
+                self.assertIn("norelease", log.getvalue())
+            self.assertNotIn(INDEX, self.reads)
+            self.assertEqual(output.getvalue(), f"sha={MERGE}\nversion=0.2.1\nlabel=\n")
             self.pr["labels"] = []
+            inputs.update(files("0.3.0"))
             self.merged()
             release.main()
-            self.assertEqual(output.getvalue(), f"sha={MERGE}\nversion=0.2.1\nlabel=\n")
+            self.assertTrue(output.getvalue().endswith(f"sha={MERGE}\nversion=0.3.0\nlabel=minor\n"))
+            inputs.update(files("0.2.1"))
             self.pr["labels"] = [{"name": "release:patch"}]
             self.merged()
             release.main()

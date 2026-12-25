@@ -39,7 +39,7 @@ Initial 0.1.0 verification: the default and all-feature Rust suites passed, incl
 
 - Check remaining deviations and cases in the [parity matrix](feature-parity.md) and [test mapping](test-mapping.md). Remaining full PHP regression parity is not asserted.
 - Final Claude Opus 5.5 review is pending per maintainer direction and provider rate limit. Do not mark the gate as passed based on other models.
-- Publication requires explicit maintainer approval. For the crate, an authorized maintainer approves an automatic release by merging a deliberately labeled PR into `main`. The [release workflow](../CONTRIBUTING.md#publishing-to-cratesio) checks that exact merge on push and also supports explicit manual publication.
+- Publication requires explicit maintainer approval. An unlabeled same-repository PR merged into `main` triggers the release workflow with a minor bump. Only merge it unlabeled after an authorized maintainer explicitly approves the release. The workflow checks that exact merge on push and also supports explicit manual publication. [Release workflow](../CONTRIBUTING.md#publishing-to-cratesio)
 
 ## Laravel for Rust 0.4.0 upgrade
 
