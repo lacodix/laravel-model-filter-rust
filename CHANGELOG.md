@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - Pin Laravel for Rust to `0.7.0`. Filter declarations are unchanged, but applications must upgrade Laravel and the filter crate together because the public API uses Laravel's native model and query types. See the [migration notes](docs/migration.md#upgrading-to-laravel-for-rust-070).
 
