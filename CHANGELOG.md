@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- Pin Laravel for Rust to `0.7.0`. Filter declarations are unchanged, but applications must upgrade Laravel and the filter crate together because the public API uses Laravel's native model and query types. See the [migration notes](docs/migration.md#upgrading-to-laravel-for-rust-070).
+
 ## 0.3.0
 
 - Default to a minor release on crates.io for approved same-repository PRs merged into `main`. Use `release:patch`, `release:minor` or `release:major` to select the bump. The `norelease` label skips publication even alongside these labels.

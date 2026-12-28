@@ -37,3 +37,9 @@ Upgrade the application to Laravel for Rust `0.4.0` alongside the filter crate. 
 Upgrade `laravel-rust` in the application to `=0.5.0` at the same time as the filter crate, keeping your existing database driver features. A model or query builder compiled against Laravel `0.4.0` cannot be passed to a filter compiled against `0.5.0`, even though the filter declarations haven't changed. If the application must stay on `0.4.0`, pin the filter to `=0.2.0`.
 
 Follow the [framework upgrade guide](https://github.com/laravel/rust-framework/blob/v0.5.0/docs/upgrade.md#v0-5-0) for application changes. Laravel now retries a query once after a lost connection, including writes, but does not retry cursors or queries inside transactions. This behavior belongs to the framework; the filter crate only composes the query. Review writes that must not run twice before upgrading.
+
+## Upgrading to Laravel for Rust 0.7.0
+
+Upgrade `laravel-rust` in the application to `=0.7.0` alongside the filter crate, keeping your existing features. The filter API uses Laravel's native model and query types, so a builder compiled against `0.5.0` or `0.6.0` cannot be passed to the new filter crate. If the application must stay on `0.5.0`, pin the filter to `=0.3.0`.
+
+From Laravel `0.5.0`, apply the framework's [0.6.0](https://github.com/laravel/rust-framework/blob/v0.7.0/docs/upgrade.md#v0-6-0) and [0.7.0](https://github.com/laravel/rust-framework/blob/v0.7.0/docs/upgrade.md#v0-7-0) instructions in that order. In particular, check models and relations against the existing schema: Laravel `0.6.0` changed some inferred table names (for example, `Feedback` now infers `feedback`, not `feedbacks`). Use an explicit `#[model(table = "feedbacks")]` if your application needs to keep the old table. Applications using Vite should also review `ASSET_URL`, which Laravel `0.7.0` now honors. This filter crate requires no schema or application configuration changes of its own.
